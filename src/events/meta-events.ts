@@ -1,6 +1,6 @@
-import { Byte, isValidByte, numberToWord, numberAsVariableLengthQty } from '../helpers';
-import { MidiEventBase, isOfType, EventTypeData } from "./midi-event";
-import { TextEvent, TextEventType, TextEventTypes } from "./text-events";
+import { Byte, numberToWord, numberAsVariableLengthQty } from '../helpers.js';
+import { MidiEventBase, isOfType, EventTypeData } from "./midi-event.js";
+import { TextEvent, TextEventType, TextEventTypes } from "./text-events.js";
 
 export type MetaEventType = TextEventType | "SetTrackSequenceNumber" | "MidiChannelPrefix" | "TrackEnd" | "SetTempo" | "SetTimeSignature" | "SetKeySignature" | "SequencerSpecific";
 export type MetaEvent =

@@ -1,6 +1,6 @@
-import { Byte, numberToWord } from "./helpers";
-import { MidiEvent, toBytes } from "./events/midi-event";
-import { MidiFile } from './midi-file';
+import { Byte, numberToWord } from "./helpers.js";
+import { MidiEvent, toBytes } from "./events/midi-event.js";
+import { MidiFile } from './midi-file.js';
 export const HEADER = [0x4D, 0x54, 0x68, 0x64, 0x00, 0x00, 0x00, 0x06] as Byte[];
 const TRACK_HEADER = [0x4D, 0x54, 0x72, 0x6B];
 
@@ -14,13 +14,14 @@ export function generateFile(file: MidiFile) {
     [...prev, ...generateTrack(cur)], [] as number[]
   );
 
-  return Buffer.from([
+  return new Uint8Array([
     ...HEADER,            // base header
     ...format,            // file format
     ...noOfTracks,        // number of tracks
     ...ticksPerQ,         // ticks per beat
     ...tracks
-  ])
+  ]);
+
 }
 
 function generateTrack(events: MidiEvent[]) {

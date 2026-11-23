@@ -1,7 +1,7 @@
-import { ChannelEventType, ChannelEvent, ChannelEventTypes } from './channel-events';
-import { MetaEventType, MetaEvent, MetaEventTypes } from './meta-events';
-import { Byte, numberAsVariableLengthQty, toMidiMessage } from '../helpers';
-import { MIDIParser } from '../midi-parser';
+import { ChannelEventType, ChannelEvent, ChannelEventTypes } from './channel-events.js';
+import { MetaEventType, MetaEvent, MetaEventTypes } from './meta-events.js';
+import { Byte, numberAsVariableLengthQty } from '../helpers.js';
+import { MIDIParser } from '../midi-parser.js';
 
 export type EventType = ChannelEventType | MetaEventType;
 export type MidiEventBase = {
@@ -36,6 +36,6 @@ export function toBytes(event: MidiEvent): Byte[] {
   ];
 }
 
-export function isOfType<S extends EventType, T extends (MidiEvent & { type: S })>(evt: MidiEventBase, type: S): evt is T {
-  return evt.type == type;
+export function isOfType<S extends EventType, T extends (MidiEvent & { type: S })>(evt: MidiEventBase | null, type: S): evt is T {
+  return evt?.type == type;
 }

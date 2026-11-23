@@ -1,4 +1,4 @@
-import { MidiEvent, MidiEventBase } from './events/midi-event';
+import { MidiEvent } from './events/midi-event.js';
 
 export enum MIDIFileFormat {
   SingleTrack = 0,

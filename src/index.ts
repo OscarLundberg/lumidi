@@ -1,15 +1,24 @@
-import { MIDIParser } from './midi-parser';
-import { MidiFile } from './midi-file';
-import { generateFile } from './midi-convert';
-import { NoteOn, NoteOff, ChannelEvent } from './events/channel-events';
-import { MidiEvent } from './events/midi-event';
-import { MetaEvent } from './events/meta-events';
-import { TextEvent } from './events/text-events';
+import { MIDIParser } from './midi-parser.js';
+import { MidiFile } from './midi-file.js';
+import { generateFile } from './midi-convert.js';
+import { ChannelEvent } from './events/channel-events.js';
+import { MetaEvent } from './events/meta-events.js';
+import { TextEvent } from './events/text-events.js';
+import { isOfType } from './events/midi-event.js';
+import { setTempo, singleNote } from './helpers.js';
+
+const parseEvent = MIDIParser.parseEvent;
+const parseFile = MIDIParser.parse;
+
 export {
-  MIDIParser,
+  parseFile,
+  parseEvent,
   generateFile,
-  MidiFile,
-  MetaEvent,
-  ChannelEvent,
-  TextEvent
+  isOfType,
+  singleNote,
+  setTempo,
+  type MidiFile,
+  type MetaEvent,
+  type ChannelEvent,
+  type TextEvent
 }

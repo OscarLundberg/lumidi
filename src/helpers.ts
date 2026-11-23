@@ -1,6 +1,6 @@
-import { SetTempo } from './events/meta-events';
-import { NoteOn, NoteOff, ChannelEventTypes, ChannelEvent } from './events/channel-events';
-import { MidiEvent } from './events/midi-event';
+import { SetTempo } from './events/meta-events.js';
+import { NoteOn, NoteOff, ChannelEventTypes, ChannelEvent } from './events/channel-events.js';
+import { MidiEvent } from './events/midi-event.js';
 
 export type Ran<T extends number> = number extends T ? number : _Range<T, []>;
 export type _Range<T extends number, R extends unknown[]> = R['length'] extends T ? R[number] : _Range<T, [R['length'], ...R]>;
@@ -60,7 +60,7 @@ export function bitToggle(num: Byte, bit: Byte) {
   return bitTest(num, bit) ? bitClear(num, bit) : bitSet(num, bit);
 }
 
-export function SetBPM(bpm: number): SetTempo {
+export function setTempo(bpm: number): SetTempo {
   bpm = Math.max(1, bpm);
   return {
     type: "SetTempo",
@@ -73,11 +73,12 @@ export function byteArrayToHexStr(bytes: Byte[]) {
   return bytes.map(b => b.toString(16).padStart(2, "0")).join(' ');
 }
 
-export function byteToHexStr(byte: Byte) {
+export function byteToHexStr(byte: number) {
+  if(!isValidByte(byte)) { throw new Error("Invalid byte given")}
   return byte.toString(16).padStart(2, "0");
 }
 
-export function SingleNote(noteNumber: Byte, duration: number, velocity: Byte = 127, channel: Nybble = 0): [NoteOn, NoteOff] {
+export function singleNote(noteNumber: Byte, duration: number, velocity: Byte = 127, channel: Nybble = 0): [NoteOn, NoteOff] {
   return [
     {
       type: "NoteOn",
@@ -130,8 +131,6 @@ export function parseByte(n: string, base?: number): Byte {
   let i = parseInt(n, base);
   if (isValidByte(i))
     return i;
-  else
-    console.warn("Invalid byte: " + n);
 
   return 0xFF;
 }

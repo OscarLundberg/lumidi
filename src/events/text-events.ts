@@ -1,6 +1,6 @@
-import { Byte, isValidByte, numberAsVariableLengthQty } from '../helpers';
-import { MIDIParser } from '../midi-parser';
-import { MidiEventBase, EventTypeData, isOfType, EventType, MidiEvent } from './midi-event';
+import { Byte, numberAsVariableLengthQty } from '../helpers.js';
+import { MIDIParser } from '../midi-parser.js';
+import { MidiEventBase, EventTypeData, isOfType, MidiEvent } from './midi-event.js';
 
 export type TextEventType = "Text" | "CopyrightInfo" | "SequenceOrTrackName" | "TrackInstrumentName" | "Lyric" | "Marker" | "CuePoint";
 export type TextEvent =
@@ -51,7 +51,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
     parse(instance: MIDIParser, ticks: number): MidiEvent {
       instance.bytePointer = instance.eventStartPointer + 2;
       const bytesToRead = instance.readVariableLengthQty();
-      const text = Buffer.from(instance.read(bytesToRead)).toString();
+      const text = String.fromCharCode(...instance.read(bytesToRead));
       return {
         type: "Text",
         ticks,
@@ -68,7 +68,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
     parse(instance: MIDIParser, ticks: number): MidiEvent {
       instance.bytePointer = instance.eventStartPointer + 2;
       const bytesToRead = instance.readVariableLengthQty();
-      const text = Buffer.from(instance.read(bytesToRead)).toString();
+      const text = String.fromCharCode(...instance.read(bytesToRead));
       return {
         type: "CopyrightInfo",
         ticks,
@@ -85,7 +85,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
     parse(instance: MIDIParser, ticks: number): MidiEvent {
       instance.bytePointer = instance.eventStartPointer + 2;
       const bytesToRead = instance.readVariableLengthQty();
-      const text = Buffer.from(instance.read(bytesToRead)).toString();
+      const text = String.fromCharCode(...instance.read(bytesToRead));
       return {
         type: "SequenceOrTrackName",
         ticks,
@@ -102,7 +102,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
     parse(instance: MIDIParser, ticks: number): MidiEvent {
       instance.bytePointer = instance.eventStartPointer + 2;
       const bytesToRead = instance.readVariableLengthQty();
-      const text = Buffer.from(instance.read(bytesToRead)).toString();
+      const text = String.fromCharCode(...instance.read(bytesToRead));
       return {
         type: "TrackInstrumentName",
         ticks,
@@ -119,7 +119,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
     parse(instance: MIDIParser, ticks: number): MidiEvent {
       instance.bytePointer = instance.eventStartPointer + 2;
       const bytesToRead = instance.readVariableLengthQty();
-      const text = Buffer.from(instance.read(bytesToRead)).toString();
+      const text = String.fromCharCode(...instance.read(bytesToRead));
       return {
         type: "Lyric",
         ticks,
@@ -136,7 +136,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
     parse(instance: MIDIParser, ticks: number): MidiEvent {
       instance.bytePointer = instance.eventStartPointer + 2;
       const bytesToRead = instance.readVariableLengthQty();
-      const text = Buffer.from(instance.read(bytesToRead)).toString();
+      const text = String.fromCharCode(...instance.read(bytesToRead));
       return {
         type: "Marker",
         ticks,
@@ -153,7 +153,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
     parse(instance: MIDIParser, ticks: number): MidiEvent {
       instance.bytePointer = instance.eventStartPointer + 2;
       const bytesToRead = instance.readVariableLengthQty();
-      const text = Buffer.from(instance.read(bytesToRead)).toString();
+      const text = String.fromCharCode(...instance.read(bytesToRead));
       return {
         type: "CuePoint",
         ticks,
@@ -164,6 +164,7 @@ export const TextEventTypes: Record<TextEventType, EventTypeData> = {
 };
 
 export function midiText(text: string, prefix: Byte): Byte[] {
-  const bytes = Array.from(Buffer.from(text, "ascii")).slice(0, 0xFF) as Byte[];
+  const ascii = [...text].map(char => char.charCodeAt(0))
+  const bytes = ascii.slice(0, 0xFF) as Byte[];
   return [0xFF, prefix, ...numberAsVariableLengthQty(bytes.length), ...bytes];
 }

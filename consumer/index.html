@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+    <script type="module">
+        import { parseEvent, parseFile, generateFile } from "lumidi"
+
+        const url = URL.createObjectURL(
+            new Blob([
+                generateFile({
+                    type: 1,
+                    ticksPerQuarter: 480,
+                    tracks: [
+                        [
+                            { type: "SequenceOrTrackName", ticks: 0, text: "MyTrack" },
+                            { type: "SetTempo", ticks: 0, microSecondsPerQuarter: 500000 },
+                            { type: "TrackEnd", ticks: 0 }
+                        ]
+                    ]
+                })
+            ])
+        );
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "my-filename.midi"
+        a.click()
+
+        const file = document.createElement("input")
+        file.type = "file"
+        file.accept = ".mid,.midi"
+        file.addEventListener("change", async (evt) => {
+            for (let f of file.files) {
+                const contents = await f.bytes();
+                const midi = parseFile(contents);
+                console.log({ midi })
+            }
+        });
+
+        const btn = document.createElement("button")
+        btn.innerText = "Request MIDI Access"
+        document.body.appendChild(btn);
+        document.body.appendChild(file);
+
+        btn.addEventListener("click", async () => {
+            const midi = await window.navigator.requestMIDIAccess();
+
+            midi.inputs.forEach(inp => {
+                inp.addEventListener("midimessage", (ev) => {
+                    const evt = parseEvent(ev.data)
+                    console.log({ evt })
+                })
+            })
+        });
+    </script>
+</body>
+
+</html>

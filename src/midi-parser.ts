@@ -1,8 +1,6 @@
-import { Byte, byteArrayToHexStr, byteToHexStr, bitClear } from './helpers';
-import { MidiFile } from "./midi-file";
-import fs from 'fs/promises';
-import { HEADER } from "./midi-convert";
-import { MidiEvent, EventTypes, EventType, EventTypeData } from './events/midi-event';
+import { Byte, byteToHexStr } from './helpers.js';
+import { MidiFile } from "./midi-file.js";
+import { MidiEvent, EventTypes } from './events/midi-event.js';
 
 enum ChunkType {
   Header = "MThd",
@@ -15,10 +13,10 @@ export class MIDIParser {
    * While handling an event, this number should be set to the index of `data` pointing to the first byte of the current event's data, not including deltaTime
    */
   eventStartPointer: number;
-  data: Byte[] = [];
+  data: Byte[] | Uint8Array = [];
   fileDraft: MidiFile;
   trackDraft: MidiEvent[] = [];
-  runningStatus: Byte;
+  runningStatus: number;
   constructor() {
     this.bytePointer = 0;
     this.eventStartPointer = 0;
@@ -35,10 +33,8 @@ export class MIDIParser {
    */
   read(length: number) {
     const result = this.data.slice(this.bytePointer, this.bytePointer + length);
-    let cacheBytePointer = this.bytePointer;
     this.bytePointer += length;
-    console.log(`At ${cacheBytePointer} - read ${byteArrayToHexStr(result)} until position ${this.bytePointer}`);
-    return result;
+    return [...result] as Byte[];
   }
 
   /**
@@ -46,9 +42,8 @@ export class MIDIParser {
    */
   nextByte() {
     const result = this.data[this.bytePointer];
-    console.log(`Read byte ${byteToHexStr(result)} at position ${this.bytePointer}`);
     this.bytePointer++;
-    return result;
+    return result as Byte;
   }
 
   /**
@@ -74,38 +69,26 @@ export class MIDIParser {
     str += this.data[this.bytePointer].toString(2).padStart(8, "0").slice(1);
     this.bytePointer++;
     let val = parseInt(str, 2)
-    console.log(`Read variable length quantity ${val} in ${this.bytePointer - cacheBytePointer} bytes`);
     return val;
   }
 
-  /**
-   * parse a MIDI file asynchronously, returning a promise that resolves to a MidiFile
-   */
-  public async parseFile(path: string): Promise<MidiFile> {
-    const data = await fs.readFile(path);
-    return this.parseData(data);
-  }
-
-  public parseData(data: Buffer): MidiFile {
-    this.data = Array.from(data) as Byte[];
+  public parseData(data: Uint8Array) {
+    this.data = data;
     while (this.bytePointer < this.data.length) {
       this.parseChunk();
     }
-    return this.fileDraft as MidiFile;
+    return this.fileDraft;
   }
 
-  public static parse(file: string): Promise<MidiFile>
-  public static parse(data: Buffer): MidiFile
-  public static parse(input: Buffer | string): Promise<MidiFile> | MidiFile {
+  public static parse(input: Uint8Array) {
     const parser = new MIDIParser();
-    if (Buffer.isBuffer(input))
-      return parser.parseData(input);
-
-    return parser.parseFile(input);
+    return parser.parseData(input);
   }
+
 
   private getChunkType() {
-    let type = Buffer.from(this.read(4)).toString("ascii");
+    let type = String.fromCharCode(...this.read(4))
+
     if (type === "MTrk") {
       return ChunkType.Track;
     } else if (type === "MThd") {
@@ -113,6 +96,26 @@ export class MIDIParser {
     } else {
       return ChunkType.Unknown;
     }
+  }
+
+  static parseEvent(buf: Uint8Array): MidiEvent;
+  static parseEvent(buf: Uint8Array | null): MidiEvent | null;
+  static parseEvent(buf: Uint8Array | null) {
+    if(!buf) { return null; }
+    const parser = new MIDIParser();
+    parser.data = buf;
+    // const ticks = parser.readVariableLengthQty();
+    const eventTypeByte = parser.nextByte();
+
+    const matchingEventType = Object.entries(EventTypes()).find(([key, val]) => {
+      let diff = eventTypeByte - val.identifier;
+      return diff >= 0 && diff < 16
+    })?.[1]
+
+    if (!matchingEventType)
+      throw `Unknown event type ${byteToHexStr(eventTypeByte)}`
+
+    return matchingEventType.parse(parser, 0);
   }
 
   private parseChunk() {
@@ -125,11 +128,10 @@ export class MIDIParser {
         const ticksPerQuarter = this.nextWord();
         this.fileDraft.type = type;
         this.fileDraft.ticksPerQuarter = ticksPerQuarter;
-        console.log(`--- Parsed header ---`);
 
         break;
       case ChunkType.Track:
-        let eventTypeByte: Byte = 0x00;
+        let eventTypeByte = 0x00;
         while (eventTypeByte != EventTypes().TrackEnd.identifier) {
           const ticks = this.readVariableLengthQty();
           this.eventStartPointer = this.bytePointer;
@@ -164,13 +166,11 @@ export class MIDIParser {
           if (!matchingType)
             throw `Unknown event type ${eventTypeByte} at ${this.bytePointer}`;
 
-          console.log("Found event: ", matchingType[0]);
-          const [type, typeData] = matchingType as [EventType, EventTypeData];
+          const [type, typeData] = matchingType;
           this.trackDraft = [...this.trackDraft, typeData.parse(this, ticks)];
         }
         this.fileDraft.tracks.push(this.trackDraft);
         this.trackDraft = [];
-        console.log(`--- Parsed track ---`);
         break;
       default:
         this.bytePointer += len;

@@ -1,6 +1,6 @@
-import { Byte, isValidByte, Nybble, isValidNybble } from '../helpers';
-import { MidiEventBase, EventTypeData, isOfType } from "./midi-event";
-import { MIDIParser } from '../midi-parser';
+import { Byte, isValidByte, Nybble, isValidNybble } from '../helpers.js';
+import { MidiEventBase, EventTypeData, isOfType } from "./midi-event.js";
+import { MIDIParser } from '../midi-parser.js';
 
 export type ChannelEventType = "NoteOff" | "NoteOn" | "KeyAfterTouch" | "ControlChange" | "ProgramChange" | "ChannelAfterTouch" | "Pitchbend";
 export type ChannelEvent = | NoteOff
@@ -133,13 +133,13 @@ export const ChannelEventTypes: Record<ChannelEventType, EventTypeData> = {
       return [channel, evt.controllerNumber, evt.value];
     },
     parse(instance, ticks) {
-      const [channel, noteNumber, velocity] = parseChannelEvent(instance, this)
+      const [channel, controllerNumber, value] = parseChannelEvent(instance, this)
       return {
-        type: "KeyAfterTouch",
+        type: "ControlChange",
         ticks,
         channel,
-        noteNumber,
-        velocity
+        controllerNumber,
+        value
       }
     }
   },
@@ -210,7 +210,16 @@ export const ChannelEventTypes: Record<ChannelEventType, EventTypeData> = {
 
 function parseChannelEvent(instance: MIDIParser, self: EventTypeData, len = 2): [Nybble, ...Byte[]] {
   instance.bytePointer = instance.eventStartPointer;
-  const channel = instance.nextByte() - self.identifier;
+  const firstByte = instance.nextByte();
+
+  let channel;
+  if (firstByte >= 0x80) {
+    channel = firstByte - self.identifier;
+  } else {
+    channel = instance.runningStatus - self.identifier;
+    instance.bytePointer--; 
+  }
+
   if (!isValidNybble(channel))
     throw "Invalid channel";
 
