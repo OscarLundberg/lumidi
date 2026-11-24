@@ -15,12 +15,13 @@
     - [write file to disk](#write-file-to-disk)
 
 
-This library converts data between Standard Midi File-format (SMF, ".mid") into a JSON object
+This library converts data between Standard Midi File-format (SMF, ".mid") into a JSON object. 
 
 It adheres to the the MIDI Associations' SMF specification which you can find on https://midi.org/
 
-Some features are not implemented, for example sysex events / multi packet events.
 
+Supports most events and includes full typescript types.
+Sysex events / multi packet events are not implemented.
 
 ## Example Usage
 
@@ -63,13 +64,13 @@ midi.inputs.forEach(inp => {
 #### download midi file 
 
 ```ts
-import { generateFile } from "lumidi"; 
+import { generateFile, MIDIFileFormat } from "lumidi"; 
 
 const a = document.createElement("a");
 a.href = URL.createObjectURL(
     new Blob([
         generateFile({
-            type: 1,
+            type: MIDIFileFormat.MultipleTracksSync,
             ticksPerQuarter: 480,
             tracks: [
                 [
@@ -112,19 +113,68 @@ for (let track of tracks) {
 
 
 ```ts
-import { writeFileSync } from "fs"
-import { generateFile } from "lumidi";
+import fs from "fs"
+import { generateFile, MIDIFileFormat } from "lumidi";
 
 const contents = generateFile({
         type: MIDIFileFormat.MultipleTracksSync,
         ticksPerQuarter: 480,
         tracks: [
-            // Tracks contain event objects
+            // ... 
             [{ type: "TrackEnd", ticks: 0 }]
         ]
     }
 );
 
-writeFileSync("myMidiFile.mid", contents);
+fs.writeFileSync("myMidiFile.mid", contents);
 ```
+
+#### helper functions
+
+##### isOfType(event, type): MIDIEvent 
+
+>
+> test for specific MIDI events
+> type guard
+>
+
+```ts
+event.text // <--- NOT OK, event.text may be undefined
+
+if (isOfType(event, "Lyric")) {
+    console.log(event.text); // <-- OK
+}
+```
+
+##### singleNote(noteNumber, duration, [velocity, channel]): MIDIEvent[] 
+
+
+>
+> Generates a NoteOn event followed by a NoteOff event
+>
+
+```ts
+singleNote(
+    127,    // note number 0-127,
+    480,    // duration in ticks
+    127,    // velocity 0-127
+    0,      // midi channel 0-15
+)
+```
+
+
+##### setTempo(bpm): MIDIEvent 
+
+
+>
+> Generates a SetTempo event
+>
+
+```ts
+setTempo(
+    120     // tempo as bpm
+)
+```
+
+
 

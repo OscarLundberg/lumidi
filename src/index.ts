@@ -1,5 +1,5 @@
 import { MIDIParser } from './midi-parser.js';
-import { MidiFile } from './midi-file.js';
+import { MidiFile, MIDIFileFormat } from './midi-file.js';
 import { generateFile } from './midi-convert.js';
 import { ChannelEvent } from './events/channel-events.js';
 import { MetaEvent } from './events/meta-events.js';
@@ -17,6 +17,7 @@ export {
   isOfType,
   singleNote,
   setTempo,
+  MIDIFileFormat,
   type MidiFile,
   type MetaEvent,
   type ChannelEvent,
